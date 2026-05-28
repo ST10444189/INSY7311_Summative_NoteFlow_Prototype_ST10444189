@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoteFlow High-Fidelity Prototype</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        /* ***************************************** */
+        /* Reset and base                            */
+        /* ***************************************** */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background-color: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            padding: 40px 20px;
+        }
+
+        /* ***************************************** */
+        /* Design tokens                             */
+        /* ***************************************** */
+        :root {
+            --coral: #E84040;
+            --coral-light: #FDEAEA;
+            --dark: #1C1C1E;
+            --grey: #8E8E93;
+            --surface: #F2F2F7;
+            --bg: #FFFFFF;
+            --recording-bg: #0D0D12;
+        }
+
+        /* ***************************************** */
+        /* Phone frame                               */
+        /* ***************************************** */
+        .phone-frame {
+            width: 375px;
+            height: 812px;
+            background: #000;
+            border-radius: 52px;
+            padding: 10px;
+            box-shadow: 0 0 0 2px #333, 0 20px 60px rgba(0,0,0,0.5);
+        }
+        .phone-screen {
+            width: 100%;
+            height: 100%;
+            background: var(--bg);
+            border-radius: 44px;
+            overflow: hidden;
+            position: relative;
+        }
+        .notch {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 125px;
+            height: 30px;
+            background: #000;
+            border-radius: 0 0 18px 18px;
+            z-index: 100;
+        }
+
+        /* ***************************************** */
+        /* Status bar                                */
+        /* ***************************************** */
+        .status-bar {
+            height: 50px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding: 0 28px 8px;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--dark);
+            position: relative;
+            z-index: 50;
+        }
+        .status-bar-dark { color: #fff; }
+        .status-icons { display: flex; gap: 5px; align-items: center; }
+
+        /* ***************************************** */
+        /* Screen layers                             */
+        /* ***************************************** */
+        .screen {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            display: none;
+            flex-direction: column;
+            border-radius: 44px;
+            overflow: hidden;
+        }
+        .screen.active { display: flex; }
+
+        /* ***************************************** */
+        /* Bottom navigation                         */
+        /* ***************************************** */
+        .bottom-nav {
+            height: 76px;
+            background: var(--bg);
+            border-top: 1px solid #E5E5EA;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding-bottom: 10px;
+            flex-shrink: 0;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            padding: 4px 14px;
+        }
+        .nav-item svg { width: 22px; height: 22px; color: var(--grey); }
+        .nav-label {
+            font-size: 10px;
+            font-weight: 600;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: var(--grey);
+        }
+        .nav-item.active svg { color: var(--coral); }
+        .nav-item.active .nav-label { color: var(--coral); }
+
+        /* ***************************************** */
+        /* HOME SCREEN                               */
+        /* ***************************************** */
+        .home-screen { background: var(--bg); }
+        .home-content {
+            padding: 0 24px;
+            flex: 1;
+            overflow-y: auto;
+        }
+        .home-content::-webkit-scrollbar { display: none; }
+
+        /* ***************************************** */
+        /* Greeting and logo                         */
+        /* ***************************************** */
+        .greeting {
+            font-size: 15px;
+            color: var(--grey);
+            font-weight: 500;
+            margin-bottom: 2px;
+            padding-top: 4px;
+        }
+        .app-logo {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--coral);
+            margin-bottom: 20px;
+        }
+
+        /* ***************************************** */
+        /* Record button with glow                   */
+        /* ***************************************** */
+        .record-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 16px 0 24px;
+        }
+        .record-button {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 40% 35%, #F06060, var(--coral) 60%, #C03030);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow: 0 8px 30px rgba(232, 64, 64, 0.4);
+            transition: transform 0.15s ease;
+        }
+        .record-button:active { transform: scale(0.95); }
+        .record-button::before {
+            content: '';
+            position: absolute;
+            width: 145px; height: 145px;
+            border-radius: 50%;
+            background: rgba(232,64,64,0.15);
+            animation: glow 2s ease-in-out infinite;
+        }
+        .record-button::after {
+            content: '';
+            position: absolute;
+            width: 170px; height: 170px;
+            border-radius: 50%;
+            background: rgba(232,64,64,0.06);
+            animation: glow 2s ease-in-out infinite 0.3s;
+        }
+        @keyframes glow {
+            0%,100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.08); opacity: 0.4; }
+        }
+        .record-button svg {
+            width: 40px; height: 40px;
+            color: #fff;
+            position: relative;
+            z-index: 2;
+        }
+        .record-label {
+            margin-top: 14px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--grey);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        /* ***************************************** */
+        /* Recent recordings list                    */
+        /* ***************************************** */
+        .section-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--grey);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 12px;
+            margin-top: 8px;
+        }
+        .rec-item {
+            display: flex;
+            align-items: center;
+            padding: 14px 0;
+            border-bottom: 1px solid #F0F0F0;
+            cursor: pointer;
+        }
+        .rec-item:last-child { border-bottom: none; }
+
+        /* ***************************************** */
+        /* Colored dot indicator per recording       */
+        /* ***************************************** */
+        .rec-dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            margin-right: 14px;
+        }
+        .dot-red { background: var(--coral); }
+        .dot-orange { background: #FF9500; }
+        .dot-purple { background: #AF52DE; }
+        .dot-blue { background: #007AFF; }
+
+        .rec-info { flex: 1; min-width: 0; }
+        .rec-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: 2px;
+        }
+        .rec-meta { font-size: 12px; color: var(--grey); }
+        .rec-duration {
+            font-size: 14px;
+            color: var(--grey);
+            font-weight: 500;
+            flex-shrink: 0;
+            margin-left: 12px;
+        }
+
+        /* ***************************************** */
+        /* RECORDING SCREEN                          */
+        /* ***************************************** */
+        .recording-screen { background: var(--recording-bg); }
+        .recording-screen-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0 24px;
+        }
+
+        /* ***************************************** */
+        /* Recording header with status and module   */
+        /* ***************************************** */
+        .rec-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-top: 8px;
+            margin-bottom: 16px;
+        }
+        .rec-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .rec-status-dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: var(--coral);
+            animation: blink 1.2s ease-in-out infinite;
+        }
+        @keyframes blink {
+            0%,100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        .rec-status-text {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--coral);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        .rec-module-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--grey);
+        }
+
+        /* ***************************************** */
+        /* Timer and lecture info                     */
+        /* ***************************************** */
+        .timer-display {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 52px;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: 4px;
+            margin-bottom: 6px;
+        }
+        .lecture-info {
+            font-size: 13px;
+            color: var(--grey);
+            margin-bottom: 24px;
+        }
+
+        /* ***************************************** */
+        /* Waveform bars                             */
+        /* ***************************************** */
+        .waveform {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            height: 50px;
+            margin-bottom: 20px;
+        }
+        .wave-bar {
+            width: 4px;
+            border-radius: 2px;
+            background: rgba(255,255,255,0.6);
+            animation: wave 1.2s ease-in-out infinite;
+        }
+        @keyframes wave {
+            0%,100% { height: 6px; opacity: 0.3; }
+            50% { height: var(--h, 30px); opacity: 1; }
+        }
+
+        /* ***************************************** */
+        /* Live transcript card                      */
+        /* ***************************************** */
+        .live-card {
+            width: 100%;
+            background: rgba(255,255,255,0.06);
+            border-radius: 16px;
+            padding: 18px;
+            margin-bottom: 24px;
+            flex: 1;
+            overflow: hidden;
+        }
+        .live-card-label {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--grey);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 10px;
+        }
+        .live-card-text {
+            font-size: 15px;
+            color: rgba(255,255,255,0.9);
+            line-height: 1.7;
+        }
+        .hl-red { color: var(--coral); font-weight: 700; }
+        .hl-blue { color: #5B9BF5; font-weight: 700; text-decoration: underline; }
+
+        /* ***************************************** */
+        /* Pause and stop controls with labels       */
+        /* ***************************************** */
+        .rec-controls {
+            display: flex;
+            align-items: flex-start;
+            gap: 40px;
+            margin-bottom: 30px;
+        }
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+        .control-label {
+            font-size: 12px;
+            color: var(--grey);
+            font-weight: 500;
+        }
+        .pause-btn {
+            width: 60px; height: 60px;
+            border-radius: 50%;
+            background: #2C2C2E;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .pause-btn svg { width: 22px; height: 22px; color: #fff; }
+        .stop-btn {
+            width: 72px; height: 72px;
+            border-radius: 50%;
+            background: var(--coral);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .stop-btn svg { width: 24px; height: 24px; color: #fff; }
+
+        /* ***************************************** */
+        /* RECORDINGS LIST SCREEN                    */
+        /* ***************************************** */
+        .recordings-screen { background: var(--bg); }
+        .recordings-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 24px;
+        }
+        .recordings-content::-webkit-scrollbar { display: none; }
+
+        /* ***************************************** */
+        /* Page header with title and add button     */
+        /* ***************************************** */
+        .page-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 0 12px;
+        }
+        .page-title {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--dark);
+        }
+        .add-btn {
+            width: 32px; height: 32px;
+            border-radius: 8px;
+            border: 1.5px solid #E5E5EA;
+            background: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .add-btn svg { width: 16px; height: 16px; color: var(--grey); }
+
+        /* ***************************************** */
+        /* Filter chips                              */
+        /* ***************************************** */
+        .chips { display: flex; gap: 8px; margin-bottom: 16px; }
+        .chip {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            cursor: pointer;
+            border: 1.5px solid #E5E5EA;
+            background: var(--bg);
+            color: var(--grey);
+            transition: all 0.2s ease;
+        }
+        .chip.active {
+            background: var(--coral);
+            color: #fff;
+            border-color: var(--coral);
+        }
+
+        /* ***************************************** */
+        /* Date group labels                         */
+        /* ***************************************** */
+        .date-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--grey);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 14px 0 6px;
+        }
+        .date-label:first-child { margin-top: 0; }
+
+        /* ***************************************** */
+        /* Recording list item with play button      */
+        /* ***************************************** */
+        .rli {
+            display: flex;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #F0F0F0;
+            cursor: pointer;
+        }
+        .rli:last-child { border-bottom: none; }
+        .play-circle {
+            width: 38px; height: 38px;
+            border-radius: 50%;
+            background: var(--coral-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-right: 12px;
+        }
+        .play-circle svg { width: 16px; height: 16px; color: var(--coral); }
+        .rli-info { flex: 1; min-width: 0; }
+        .rli-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--dark);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 2px;
+        }
+        .rli-meta { font-size: 12px; color: var(--grey); }
+        .rli-dur {
+            font-size: 13px;
+            color: var(--grey);
+            font-weight: 500;
+            margin: 0 8px;
+            flex-shrink: 0;
+        }
+        .dots-btn {
+            width: 24px; height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            background: none;
+            cursor: pointer;
+        }
+        .dots-btn svg { width: 16px; height: 16px; color: var(--grey); }
+
+        /* ***************************************** */
+        /* TRANSCRIPT SCREEN                         */
+        /* ***************************************** */
+        .transcript-screen { background: var(--bg); }
+        .screen-header {
+            display: flex;
+            align-items: center;
+            padding: 6px 20px 10px;
+            gap: 10px;
+        }
+        .back-btn {
+            width: 30px; height: 30px;
+            border-radius: 50%;
+            background: none;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .back-btn svg { width: 20px; height: 20px; color: var(--dark); }
+        .screen-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--dark);
+        }
+        .filter-tabs {
+            display: flex;
+            gap: 8px;
+            padding: 0 24px;
+            margin-bottom: 12px;
+        }
+        .t-meta {
+            display: flex;
+            gap: 14px;
+            padding: 0 24px;
+            margin-bottom: 14px;
+        }
+        .meta-chip {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--grey);
+            background: var(--surface);
+            padding: 4px 10px;
+            border-radius: 8px;
+        }
+        .t-content {
+            padding: 0 24px;
+            flex: 1;
+            overflow-y: auto;
+        }
+        .t-content::-webkit-scrollbar { display: none; }
+        .t-block { padding: 12px 0; border-bottom: 1px solid #F0F0F0; }
+        .t-block:last-child { border-bottom: none; }
+        .t-text {
+            font-size: 14px;
+            color: var(--dark);
+            line-height: 1.7;
+            margin-bottom: 6px;
+        }
+        .hl { background: #FFF3CD; padding: 1px 3px; border-radius: 3px; }
+        .tag-row { display: flex; gap: 6px; flex-wrap: wrap; }
+        .tag {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 6px;
+        }
+        .tag-green { background: #E8F5E9; color: #2E7D32; }
+        .tag-blue { background: #E3F2FD; color: #1565C0; }
+        .tag-orange { background: #FFF3E0; color: #E65100; }
+
+        /* ***************************************** */
+        /* NOTES SCREEN                              */
+        /* ***************************************** */
+        .notes-screen { background: var(--bg); }
+        .notes-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 24px;
+        }
+        .notes-content::-webkit-scrollbar { display: none; }
+        .page-subtitle {
+            font-size: 13px;
+            color: var(--grey);
+            font-weight: 500;
+            margin-bottom: 16px;
+        }
+
+        /* ***************************************** */
+        /* Search bar                                */
+        /* ***************************************** */
+        .search-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 10px 14px;
+            margin-bottom: 16px;
+        }
+        .search-bar svg { width: 16px; height: 16px; color: var(--grey); flex-shrink: 0; }
+        .search-bar input {
+            border: none;
+            background: none;
+            font-size: 14px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: var(--dark);
+            width: 100%;
+            outline: none;
+        }
+        .search-bar input::placeholder { color: #C7C7CC; }
+
+        /* ***************************************** */
+        /* Note card with red preview text           */
+        /* ***************************************** */
+        .note-card {
+            padding: 14px 0;
+            border-bottom: 1px solid #F0F0F0;
+            cursor: pointer;
+        }
+        .note-card:last-child { border-bottom: none; }
+        .note-card-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: 4px;
+        }
+        .note-card-preview {
+            font-size: 13px;
+            color: var(--coral);
+            line-height: 1.5;
+            margin-bottom: 6px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .note-card-footer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .note-card-date { font-size: 11px; color: var(--grey); }
+        .badge {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 12px;
+        }
+        .badge-yellow { background: #FFF3CD; color: #856404; }
+        .badge-red { background: var(--coral-light); color: var(--coral); }
+
+        /* ***************************************** */
+        /* DELETE OVERLAY                            */
+        /* ***************************************** */
+        .del-overlay {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.4);
+            z-index: 200;
+            display: none;
+            align-items: flex-end;
+            border-radius: 44px;
+        }
+        .del-overlay.active { display: flex; }
+        .del-sheet {
+            width: 100%;
+            background: var(--bg);
+            border-radius: 24px 24px 0 0;
+            padding: 20px 24px 36px;
+            animation: slideUp 0.3s ease-out;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+        .del-handle {
+            width: 36px; height: 4px;
+            background: #D1D1D6;
+            border-radius: 2px;
+            margin: 0 auto 18px;
+        }
+        .del-icon {
+            width: 48px; height: 48px;
+            border-radius: 50%;
+            background: var(--coral-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 14px;
+        }
+        .del-icon svg { width: 22px; height: 22px; color: var(--coral); }
+        .del-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--dark);
+            text-align: center;
+            margin-bottom: 8px;
+        }
+        .del-msg {
+            font-size: 14px;
+            color: var(--grey);
+            text-align: center;
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+        .del-msg strong { color: var(--coral); font-weight: 600; }
+        .del-actions { display: flex; gap: 12px; }
+        .btn-cancel {
+            flex: 1;
+            padding: 14px;
+            border-radius: 14px;
+            border: none;
+            background: var(--surface);
+            color: var(--dark);
+            font-size: 15px;
+            font-weight: 600;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            cursor: pointer;
+        }
+        .btn-del {
+            flex: 1;
+            padding: 14px;
+            border-radius: 14px;
+            border: none;
+            background: var(--coral);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 600;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            cursor: pointer;
+        }
+
+        /* ***************************************** */
+        /* SETTINGS SCREEN                           */
+        /* ***************************************** */
+        .settings-screen { background: var(--surface); }
+        .settings-content {
+            padding: 0 24px;
+            flex: 1;
+            overflow-y: auto;
+        }
+        .settings-content::-webkit-scrollbar { display: none; }
+
+        /* ***************************************** */
+        /* Profile card with edit link               */
+        /* ***************************************** */
+        .profile-card {
+            background: var(--bg);
+            border-radius: 16px;
+            padding: 18px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 20px;
+            margin-top: 4px;
+        }
+        .profile-avatar {
+            width: 48px; height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--coral), #FF7043);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .profile-avatar span { font-size: 18px; font-weight: 700; color: #fff; }
+        .profile-info { flex: 1; }
+        .profile-name { font-size: 16px; font-weight: 700; color: var(--dark); margin-bottom: 2px; }
+        .profile-email { font-size: 11px; color: var(--grey); }
+        .edit-link { font-size: 14px; font-weight: 600; color: var(--coral); cursor: pointer; }
+
+        /* ***************************************** */
+        /* Settings groups                           */
+        /* ***************************************** */
+        .s-group-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--grey);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 0 0 8px 4px;
+        }
+        .s-group {
+            background: var(--bg);
+            border-radius: 16px;
+            padding: 4px 0;
+            margin-bottom: 16px;
+        }
+        .s-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--surface);
+        }
+        .s-row:last-child { border-bottom: none; }
+        .s-row-left { display: flex; align-items: center; gap: 12px; }
+        .s-icon {
+            width: 32px; height: 32px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .s-icon svg { width: 16px; height: 16px; color: #fff; }
+        .s-text-col { display: flex; flex-direction: column; }
+        .s-label { font-size: 14px; font-weight: 600; color: var(--dark); }
+        .s-sublabel { font-size: 11px; color: var(--grey); margin-top: 1px; }
+        .s-value { font-size: 13px; color: var(--grey); display: flex; align-items: center; gap: 4px; }
+        .s-value svg { width: 14px; height: 14px; color: #C7C7CC; }
+
+        /* ***************************************** */
+        /* Toggle switch                             */
+        /* ***************************************** */
+        .toggle {
+            width: 48px; height: 28px;
+            border-radius: 14px;
+            background: #D1D1D6;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.3s;
+            border: none;
+            padding: 0;
+        }
+        .toggle.on { background: var(--coral); }
+        .toggle::after {
+            content: '';
+            position: absolute;
+            width: 24px; height: 24px;
+            border-radius: 50%;
+            background: #fff;
+            top: 2px; left: 2px;
+            transition: transform 0.3s;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+        }
+        .toggle.on::after { transform: translateX(20px); }
+
+        .settings-page-header { padding: 4px 24px 8px; }
+    </style>
+</head>
+<body>
+<div class="phone-frame"><div class="phone-screen"><div class="notch"></div>
+
+    <!-- ***************************************** -->
+    <!-- SCREEN 1: Home -->
+    <!-- ***************************************** -->
+    <div id="s-home" class="screen home-screen active">
+        <div class="status-bar"><span>9:41</span><div class="status-icons"><svg viewBox="0 0 18 12" width="18" height="12" fill="currentColor"><rect x="0" y="6" width="3" height="6" rx=".5"/><rect x="5" y="4" width="3" height="8" rx=".5"/><rect x="10" y="1" width="3" height="11" rx=".5"/><rect x="15" y="0" width="3" height="12" rx=".5"/></svg><svg viewBox="0 0 24 12" width="24" height="12" fill="none" stroke="currentColor" stroke-width="1.2"><rect x=".5" y=".5" width="20" height="11" rx="2"/><rect x="21.5" y="3.5" width="2" height="5" rx=".5" fill="currentColor" stroke="none"/><rect x="2" y="2" width="15" height="8" rx="1" fill="currentColor" stroke="none"/></svg></div></div>
+        <div class="home-content">
+            <div class="greeting">Good morning, Joshua &#x1F44B;</div>
+            <div class="app-logo">NoteFlow</div>
+            <div class="record-section">
+                <button class="record-button" onclick="nav('recording')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button>
+                <div class="record-label">Tap to Record</div>
+            </div>
+            <div class="section-title">Recent Recordings</div>
+            <div class="rec-item" onclick="nav('transcript')"><div class="rec-dot dot-red"></div><div class="rec-info"><div class="rec-title">INSY7311 &mdash; UX Design</div><div class="rec-meta">Today &middot; Lecture 7</div></div><div class="rec-duration">48:21</div></div>
+            <div class="rec-item" onclick="nav('transcript')"><div class="rec-dot dot-orange"></div><div class="rec-info"><div class="rec-title">PROG7311 &mdash; Software Dev</div><div class="rec-meta">Yesterday &middot; Lecture 12</div></div><div class="rec-duration">1:02:05</div></div>
+            <div class="rec-item" onclick="nav('transcript')"><div class="rec-dot dot-purple"></div><div class="rec-info"><div class="rec-title">MAST7312 &mdash; Statistics</div><div class="rec-meta">Mon 20 Apr &middot; Lecture 9</div></div><div class="rec-duration">55:47</div></div>
+        </div>
+        <div class="bottom-nav">
+            <button class="nav-item active" onclick="nav('home')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span class="nav-label">Home</span></button>
+            <button class="nav-item" onclick="nav('recordings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg><span class="nav-label">Recordings</span></button>
+            <button class="nav-item" onclick="nav('notes')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span class="nav-label">Notes</span></button>
+            <button class="nav-item" onclick="nav('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="nav-label">Settings</span></button>
+        </div>
+    </div>
+
+    <!-- ***************************************** -->
+    <!-- SCREEN 2: Recording -->
+    <!-- ***************************************** -->
+    <div id="s-recording" class="screen recording-screen">
+        <div class="status-bar status-bar-dark"><span>9:41</span><div class="status-icons" style="color:#fff"><svg viewBox="0 0 18 12" width="18" height="12" fill="currentColor"><rect x="0" y="6" width="3" height="6" rx=".5"/><rect x="5" y="4" width="3" height="8" rx=".5"/><rect x="10" y="1" width="3" height="11" rx=".5"/><rect x="15" y="0" width="3" height="12" rx=".5"/></svg><svg viewBox="0 0 24 12" width="24" height="12" fill="none" stroke="currentColor" stroke-width="1.2"><rect x=".5" y=".5" width="20" height="11" rx="2"/><rect x="21.5" y="3.5" width="2" height="5" rx=".5" fill="currentColor" stroke="none"/><rect x="2" y="2" width="15" height="8" rx="1" fill="currentColor" stroke="none"/></svg></div></div>
+        <div class="recording-screen-content">
+            <div class="rec-header"><div class="rec-status"><div class="rec-status-dot"></div><span class="rec-status-text">Recording</span></div><span class="rec-module-label">INSY7311</span></div>
+            <div class="timer-display" id="timer">00:02:34</div>
+            <div class="lecture-info">Systems Design &middot; Lecture 6</div>
+            <div class="waveform" id="waveform"></div>
+            <div class="live-card">
+                <div class="live-card-label">Live Transcript</div>
+                <div class="live-card-text">...the key difference between usability and user experience lies in scope. <span class="hl-red">Usability focuses on how easy a system is to use</span>, whereas user experience encompasses the <span class="hl-blue">overall feeling</span> a user has. Norman&rsquo;s design principles provide a framework for <span class="hl-blue">building intuitive interfaces</span>...</div>
+            </div>
+            <div class="rec-controls">
+                <div class="control-group"><button class="pause-btn"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg></button><span class="control-label">Pause</span></div>
+                <div class="control-group"><button class="stop-btn" onclick="nav('home')"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></button><span class="control-label">Stop</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ***************************************** -->
+    <!-- SCREEN 3: Transcript -->
+    <!-- ***************************************** -->
+    <div id="s-transcript" class="screen transcript-screen">
+        <div class="status-bar"><span>9:41</span><div class="status-icons"><svg viewBox="0 0 18 12" width="18" height="12" fill="currentColor"><rect x="0" y="6" width="3" height="6" rx=".5"/><rect x="5" y="4" width="3" height="8" rx=".5"/><rect x="10" y="1" width="3" height="11" rx=".5"/><rect x="15" y="0" width="3" height="12" rx=".5"/></svg><svg viewBox="0 0 24 12" width="24" height="12" fill="none" stroke="currentColor" stroke-width="1.2"><rect x=".5" y=".5" width="20" height="11" rx="2"/><rect x="21.5" y="3.5" width="2" height="5" rx=".5" fill="currentColor" stroke="none"/><rect x="2" y="2" width="15" height="8" rx="1" fill="currentColor" stroke="none"/></svg></div></div>
+        <div class="screen-header"><button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button><span class="screen-title">INSY7311 &mdash; UX Design</span></div>
+        <div class="filter-tabs"><button class="chip active">All</button><button class="chip">Highlights</button><button class="chip">Tags</button><button class="chip">Summary</button></div>
+        <div class="t-meta"><span class="meta-chip">INSY7311</span><span class="meta-chip">48 min</span><span class="meta-chip">27 May 2026</span></div>
+        <div class="t-content">
+            <div class="t-block"><div class="t-text">Today we are going to look at the differences between <span class="hl">usability testing</span> and <span class="hl">heuristic evaluation</span>. Both are essential methods for evaluating user interfaces.</div><div class="tag-row"><span class="tag tag-green">Key Term</span><span class="tag tag-green">Key Term</span></div></div>
+            <div class="t-block"><div class="t-text"><span class="hl">Heuristic evaluation</span> is a method where expert reviewers examine an interface against established usability principles. It was first introduced by <span class="hl">Nielsen and Molich in 1990</span>.</div><div class="tag-row"><span class="tag tag-orange">Definition</span><span class="tag tag-blue">Principle</span></div></div>
+            <div class="t-block"><div class="t-text">The key advantage of heuristic evaluation is that it does not require end users. A small group of three to five evaluators can identify approximately <span class="hl">75% of usability problems</span> in an interface.</div><div class="tag-row"><span class="tag tag-green">Key Term</span></div></div>
+            <div class="t-block"><div class="t-text">In contrast, <span class="hl">usability testing</span> involves observing real users as they attempt to complete specific tasks, providing both quantitative data and qualitative insights.</div><div class="tag-row"><span class="tag tag-orange">Definition</span></div></div>
+            <div class="t-block"><div class="t-text">Nielsen showed you only need to <span class="hl">test with five users</span> to uncover about 80% of usability issues. This means usability testing does not have to be expensive.</div><div class="tag-row"><span class="tag tag-blue">Principle</span><span class="tag tag-green">Key Term</span></div></div>
+        </div>
+        <div class="bottom-nav">
+            <button class="nav-item" onclick="nav('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span class="nav-label">Home</span></button>
+            <button class="nav-item" onclick="nav('recordings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg><span class="nav-label">Recordings</span></button>
+            <button class="nav-item" onclick="nav('notes')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span class="nav-label">Notes</span></button>
+            <button class="nav-item" onclick="nav('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="nav-label">Settings</span></button>
+        </div>
+    </div>
+
+    <!-- ***************************************** -->
+    <!-- SCREEN 4: Recordings List -->
+    <!-- ***************************************** -->
+    <div id="s-recordings" class="screen recordings-screen">
+        <div class="status-bar"><span>9:41</span><div class="status-icons"><svg viewBox="0 0 18 12" width="18" height="12" fill="currentColor"><rect x="0" y="6" width="3" height="6" rx=".5"/><rect x="5" y="4" width="3" height="8" rx=".5"/><rect x="10" y="1" width="3" height="11" rx=".5"/><rect x="15" y="0" width="3" height="12" rx=".5"/></svg><svg viewBox="0 0 24 12" width="24" height="12" fill="none" stroke="currentColor" stroke-width="1.2"><rect x=".5" y=".5" width="20" height="11" rx="2"/><rect x="21.5" y="3.5" width="2" height="5" rx=".5" fill="currentColor" stroke="none"/><rect x="2" y="2" width="15" height="8" rx="1" fill="currentColor" stroke="none"/></svg></div></div>
+        <div class="recordings-content">
+            <div class="page-header-row"><div class="page-title">Recordings</div><button class="add-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button></div>
+            <div class="chips"><button class="chip active">All</button><button class="chip">This Week</button><button class="chip">INSY7311</button><button class="chip">PROG7311</button></div>
+            <div class="date-label">Today</div>
+            <div class="rli" onclick="nav('transcript')"><div class="play-circle"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="9 6 18 12 9 18"/></svg></div><div class="rli-info"><div class="rli-title">INSY7311 &mdash; UX Desi&hellip;</div><div class="rli-meta">Lecture 7 &middot; 15 April 2026</div></div><div class="rli-dur">48:21</div><button class="dots-btn" onclick="event.stopPropagation();showDel()"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></button></div>
+            <div class="date-label">Yesterday</div>
+            <div class="rli" onclick="nav('transcript')"><div class="play-circle"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="9 6 18 12 9 18"/></svg></div><div class="rli-info"><div class="rli-title">PROG7311 &mdash; Soft&hellip;</div><div class="rli-meta">Lecture 12 &middot; 14 April 2026</div></div><div class="rli-dur">1:02:05</div><button class="dots-btn" onclick="event.stopPropagation();showDel()"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></button></div>
+            <div class="date-label">Monday</div>
+            <div class="rli" onclick="nav('transcript')"><div class="play-circle"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="9 6 18 12 9 18"/></svg></div><div class="rli-info"><div class="rli-title">MAST7312 &mdash; Statist&hellip;</div><div class="rli-meta">Lecture 9 &middot; 20 April 2026</div></div><div class="rli-dur">55:47</div><button class="dots-btn" onclick="event.stopPropagation();showDel()"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></button></div>
+            <div class="rli" onclick="nav('transcript')"><div class="play-circle"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="9 6 18 12 9 18"/></svg></div><div class="rli-info"><div class="rli-title">EAPD7311 &mdash; Enterpr&hellip;</div><div class="rli-meta">Lecture 8 &middot; 20 April 2026</div></div><div class="rli-dur">38:12</div><button class="dots-btn" onclick="event.stopPropagation();showDel()"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></button></div>
+        </div>
+        <div class="bottom-nav">
+            <button class="nav-item" onclick="nav('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span class="nav-label">Home</span></button>
+            <button class="nav-item active" onclick="nav('recordings')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg><span class="nav-label">Recordings</span></button>
+            <button class="nav-item" onclick="nav('notes')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span class="nav-label">Notes</span></button>
+            <button class="nav-item" onclick="nav('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="nav-label">Settings</span></button>
+        </div>
+        <div id="del-overlay" class="del-overlay" onclick="hideDel()"><div class="del-sheet" onclick="event.stopPropagation()"><div class="del-handle"></div><div class="del-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></div><div class="del-title">Delete Recording?</div><div class="del-msg"><strong>"MAST7312 &mdash; Statistics"</strong> will be permanently deleted. This action cannot be undone.</div><div class="del-actions"><button class="btn-cancel" onclick="hideDel()">Cancel</button><button class="btn-del" onclick="hideDel()">Delete</button></div></div></div>
+    </div>
+
+    <!-- ***************************************** -->
+    <!-- SCREEN 5: Notes -->
+    <!-- ***************************************** -->
+    <div id="s-notes" class="screen notes-screen">
+        <div class="status-bar"><span>9:41</span><div class="status-icons"><svg viewBox="0 0 18 12" width="18" height="12" fill="currentColor"><rect x="0" y="6" width="3" height="6" rx=".5"/><rect x="5" y="4" width="3" height="8" rx=".5"/><rect x="10" y="1" width="3" height="11" rx=".5"/><rect x="15" y="0" width="3" height="12" rx=".5"/></svg><svg viewBox="0 0 24 12" width="24" height="12" fill="none" stroke="currentColor" stroke-width="1.2"><rect x=".5" y=".5" width="20" height="11" rx="2"/><rect x="21.5" y="3.5" width="2" height="5" rx=".5" fill="currentColor" stroke="none"/><rect x="2" y="2" width="15" height="8" rx="1" fill="currentColor" stroke="none"/></svg></div></div>
+        <div class="notes-content">
+            <div class="page-title" style="padding-top:4px;">Notes</div>
+            <div class="page-subtitle">3 transcripts saved</div>
+            <div class="search-bar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" placeholder="Search notes..."></div>
+            <div class="note-card" onclick="nav('transcript')"><div class="note-card-title">INSY7311 &mdash; UX Design</div><div class="note-card-preview">The key difference between usability and user experience lies in scope. Usability focuses on how...</div><div class="note-card-footer"><span class="note-card-date">Today &middot; INSY7311</span><span class="badge badge-yellow">3 Highlights</span><span class="badge badge-red">5 Tags</span></div></div>
+            <div class="note-card" onclick="nav('transcript')"><div class="note-card-title">PROG7311 &mdash; Software Dev</div><div class="note-card-preview">Norman&rsquo;s design principles provide a framework for building intuitive interfaces that users can operate...</div><div class="note-card-footer"><span class="note-card-date">Yesterday &middot; PROG7311</span><span class="badge badge-red">4 Tags</span></div></div>
+            <div class="note-card" onclick="nav('transcript')"><div class="note-card-title">MAST7312 &mdash; Statistics</div><div class="note-card-preview">Human-computer interaction encompasses the study, planning, and design of the interaction...</div><div class="note-card-footer"><span class="note-card-date">Mon 20 Apr &middot; MAST7312</span><span class="badge badge-yellow">2 Highlights</span><span class="badge badge-red">4 Tags</span></div></div>
+        </div>
+        <div class="bottom-nav">
+            <button class="nav-item" onclick="nav('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span class="nav-label">Home</span></button>
+            <button class="nav-item" onclick="nav('recordings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg><span class="nav-label">Recordings</span></button>
+            <button class="nav-item active" onclick="nav('notes')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg><span class="nav-label">Notes</span></button>
+            <button class="nav-item" onclick="nav('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="nav-label">Settings</span></button>
+        </div>
+    </div>
+
+    <!-- ***************************************** -->
+    <!-- SCREEN 7: Settings -->
+    <!-- ***************************************** -->
+    <div id="s-settings" class="screen settings-screen">
+        <div class="status-bar"><span>9:41</span><div class="status-icons"><svg viewBox="0 0 18 12" width="18" height="12" fill="currentColor"><rect x="0" y="6" width="3" height="6" rx=".5"/><rect x="5" y="4" width="3" height="8" rx=".5"/><rect x="10" y="1" width="3" height="11" rx=".5"/><rect x="15" y="0" width="3" height="12" rx=".5"/></svg><svg viewBox="0 0 24 12" width="24" height="12" fill="none" stroke="currentColor" stroke-width="1.2"><rect x=".5" y=".5" width="20" height="11" rx="2"/><rect x="21.5" y="3.5" width="2" height="5" rx=".5" fill="currentColor" stroke="none"/><rect x="2" y="2" width="15" height="8" rx="1" fill="currentColor" stroke="none"/></svg></div></div>
+        <div class="settings-page-header"><div class="page-title">Settings</div></div>
+        <div class="settings-content">
+            <div class="profile-card"><div class="profile-avatar"><span>JW</span></div><div class="profile-info"><div class="profile-name">Joshua Westcott</div><div class="profile-email">st10444189@vcconnect.edu.za</div></div><span class="edit-link">Edit</span></div>
+            <div class="s-group-title">Audio</div>
+            <div class="s-group">
+                <div class="s-row"><div class="s-row-left"><div class="s-icon" style="background:var(--coral);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg></div><div class="s-text-col"><span class="s-label">Microphone</span><span class="s-sublabel">Default device</span></div></div><span class="s-value">Built-in <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span></div>
+                <div class="s-row"><div class="s-row-left"><div class="s-icon" style="background:#007AFF;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></div><div class="s-text-col"><span class="s-label">Noise Reduction</span><span class="s-sublabel">Filter background noise</span></div></div><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
+            </div>
+            <div class="s-group-title">Transcription</div>
+            <div class="s-group">
+                <div class="s-row"><div class="s-row-left"><div class="s-icon" style="background:#FF9500;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><div class="s-text-col"><span class="s-label">Auto-Transcribe</span><span class="s-sublabel">Generate notes automatically</span></div></div><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
+                <div class="s-row"><div class="s-row-left"><div class="s-icon" style="background:#34C759;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div><div class="s-text-col"><span class="s-label">Language</span><span class="s-sublabel">Recognition language</span></div></div><span class="s-value">English <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span></div>
+            </div>
+            <div style="height:16px;"></div>
+        </div>
+        <div class="bottom-nav" style="background:var(--surface);border-top-color:#D1D1D6;">
+            <button class="nav-item" onclick="nav('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span class="nav-label">Home</span></button>
+            <button class="nav-item" onclick="nav('recordings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg><span class="nav-label">Recordings</span></button>
+            <button class="nav-item" onclick="nav('notes')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span class="nav-label">Notes</span></button>
+            <button class="nav-item active" onclick="nav('settings')"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="3" fill="var(--surface)"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="nav-label">Settings</span></button>
+        </div>
+    </div>
+
+</div></div>
+
+<script>
+    //*****************************************\\
+    // Navigation
+    //*****************************************\\
+    var hist = ['home'];
+    var map = { home:'s-home', recording:'s-recording', transcript:'s-transcript', notes:'s-notes', recordings:'s-recordings', settings:'s-settings' };
+
+    function nav(s) {
+        var all = document.querySelectorAll('.screen');
+        for (var i=0;i<all.length;i++) all[i].classList.remove('active');
+        var el = document.getElementById(map[s]);
+        if (el) el.classList.add('active');
+        if (hist[hist.length-1]!==s) hist.push(s);
+        syncNav(s);
+        if (s==='recording') startTimer();
+    }
+
+    function goBack() {
+        if (hist.length>1) { hist.pop(); var p=hist[hist.length-1]; nav(p); hist.pop(); }
+    }
+
+    function syncNav(active) {
+        var tabs=['home','recordings','notes','settings'];
+        var items=document.querySelectorAll('.nav-item');
+        for(var i=0;i<items.length;i++){
+            var el=items[i];
+            var oc=el.getAttribute('onclick')||'';
+            var found=false;
+            for(var j=0;j<tabs.length;j++){
+                if(oc.indexOf("'"+tabs[j]+"'")!==-1){
+                    if(tabs[j]===active) found=true;
+                    break;
+                }
+            }
+            if(found) el.classList.add('active'); else el.classList.remove('active');
+        }
+    }
+
+    //*****************************************\\
+    // Delete overlay
+    //*****************************************\\
+    function showDel(){document.getElementById('del-overlay').classList.add('active');}
+    function hideDel(){document.getElementById('del-overlay').classList.remove('active');}
+
+    //*****************************************\\
+    // Waveform bars
+    //*****************************************\\
+    (function(){
+        var c=document.getElementById('waveform');
+        var h=[12,20,32,45,28,50,38,55,42,50,32,45,55,38,50,28,40,16];
+        for(var i=0;i<h.length;i++){
+            var b=document.createElement('div');
+            b.className='wave-bar';
+            b.style.setProperty('--h',h[i]+'px');
+            b.style.animationDelay=(i*0.08)+'s';
+            c.appendChild(b);
+        }
+    })();
+
+    //*****************************************\\
+    // Timer
+    //*****************************************\\
+    var tInt=null, tSec=154;
+    function startTimer(){
+        if(tInt) clearInterval(tInt);
+        tInt=setInterval(function(){
+            tSec++;
+            var hh=Math.floor(tSec/3600);
+            var mm=Math.floor((tSec%3600)/60);
+            var ss=tSec%60;
+            document.getElementById('timer').textContent=
+                String(hh).padStart(2,'0')+' : '+String(mm).padStart(2,'0')+' : '+String(ss).padStart(2,'0');
+        },1000);
+    }
+
+    //*****************************************\\
+    // Filter chip interactions
+    //*****************************************\\
+    (function(){
+        var chips=document.querySelectorAll('.chip');
+        for(var i=0;i<chips.length;i++){
+            chips[i].addEventListener('click',function(){
+                var sibs=this.parentElement.querySelectorAll('.chip');
+                for(var j=0;j<sibs.length;j++) sibs[j].classList.remove('active');
+                this.classList.add('active');
+            });
+        }
+    })();
+</script>
+</body>
+</html>
